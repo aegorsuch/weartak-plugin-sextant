@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.ui.platform.LocalView
@@ -82,6 +84,8 @@ import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.weartak.plugin.sextant.R
+import com.weartak.plugin.sextant.host.SextantPluginRuntime
+import com.weartak.plugin.sextant.host.SextantPluginSnapshotObserver
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -107,6 +111,7 @@ import org.maplibre.spatialk.geojson.FeatureCollection
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.roundToInt
 
 private val Amber = Color(0xFFFFB300)
@@ -391,8 +396,25 @@ private fun NameEditor(edit: NameEdit, onClose: () -> Unit) {
 @Composable
 private fun WearTakHomeButton() {
     val ctx = LocalContext.current
-    val host = remember {
-        (listOfNotNull(HostTarget.hostPackageName) + listOf("com.aitech.weartak_civ", "com.aitech.weartak_civ.dev"))
+    var hostPackageName by remember { mutableStateOf(HostTarget.hostPackageName) }
+    DisposableEffect(Unit) {
+        val active = AtomicBoolean(true)
+        val mainHandler = Handler(Looper.getMainLooper())
+        val observer = SextantPluginSnapshotObserver {
+            mainHandler.post {
+                if (active.get()) {
+                    hostPackageName = SextantPluginRuntime.currentSnapshot().hostPackageName
+                }
+            }
+        }
+        hostPackageName = SextantPluginRuntime.addObserver(observer).hostPackageName
+        onDispose {
+            active.set(false)
+            SextantPluginRuntime.removeObserver(observer)
+        }
+    }
+    val host = remember(hostPackageName) {
+        (listOfNotNull(hostPackageName) + listOf("com.aitech.weartak_civ", "com.aitech.weartak_civ.dev"))
             .firstOrNull { ctx.packageManager.getLaunchIntentForPackage(it) != null }
     } ?: return
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
