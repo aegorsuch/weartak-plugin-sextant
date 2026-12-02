@@ -3,6 +3,10 @@ package com.weartak.plugin.sextant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class SextantLabelsTest {
     private fun point(name: String, floor: Int) =
@@ -39,6 +43,26 @@ class SextantLabelsTest {
         val pts = listOf(point("Stairs", 8), point("kitchen", 1), point("Stairs", 6), point("Attic", 3))
         assertEquals(listOf("Attic 3", "kitchen 1", "Stairs 6", "Stairs 8"),
             pts.sortedWith(ROOM_ORDER).map { "${it.name} ${it.floor}" })
+    }
+
+    @Test fun mapFeaturesEncodeEmptyCollection() {
+        val json = Json.parseToJsonElement(pointFeaturesJson(null, "selected")).jsonObject
+        assertEquals("FeatureCollection", json.getValue("type").jsonPrimitive.content)
+        assertTrue(json.getValue("features").jsonArray.isEmpty())
+    }
+
+    @Test fun mapFeaturesIncludeOnlyOtherPositionedRooms() {
+        val selected = point("Selected", 1).apply { lat = 41.0; lon = -87.0 }
+        val other = point("Room \"A\"", 6).apply { lat = 42.0; lon = -88.0 }
+        val missing = point("Missing", 2)
+        val address = SextantAddress("a", "Home", mutableListOf(selected, other, missing))
+        val features = Json.parseToJsonElement(pointFeaturesJson(address, selected.id))
+            .jsonObject.getValue("features").jsonArray
+        assertEquals(1, features.size)
+        val feature = features.single().jsonObject
+        assertEquals("Room \"A\" 06", feature.getValue("properties").jsonObject.getValue("label").jsonPrimitive.content)
+        assertEquals(listOf("-88.0", "42.0"), feature.getValue("geometry").jsonObject.getValue("coordinates")
+            .jsonArray.map { it.jsonPrimitive.content })
     }
 
     @Test fun presetsIncludeOfficeAndParkingAlphabetically() {

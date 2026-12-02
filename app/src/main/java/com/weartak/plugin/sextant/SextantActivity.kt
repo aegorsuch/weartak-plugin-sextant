@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +63,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -108,6 +110,7 @@ import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.Feature
 import org.maplibre.spatialk.geojson.FeatureCollection
+import org.maplibre.spatialk.geojson.GeoJson
 import org.maplibre.spatialk.geojson.Point
 import org.maplibre.spatialk.geojson.Position
 import java.util.UUID
@@ -354,20 +357,28 @@ private class NameEdit(val prompt: String, val initial: String, val onDone: (Str
 private fun NameEditor(edit: NameEdit, onClose: () -> Unit) {
     var value by remember(edit) { mutableStateOf(TextFieldValue(edit.initial, TextRange(edit.initial.length))) }
     val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val save = {
         cleanName(value.text).takeIf { it.isNotEmpty() }?.let { edit.onDone(it.replaceFirstChar { c -> c.uppercase() }) }
+        focusManager.clearFocus(force = true)
         keyboard?.hide()
         onClose()
     }
-    val cancel = { keyboard?.hide(); onClose() }
+    val cancel = { focusManager.clearFocus(force = true); keyboard?.hide(); onClose() }
     BackHandler(onBack = cancel)
+    DisposableEffect(edit) {
+        onDispose {
+            keyboard?.hide()
+        }
+    }
     LaunchedEffect(edit) {
         focus.requestFocus()
         keyboard?.show()
     }
     Column(
-        Modifier.fillMaxSize().background(Color.Black).clickable(enabled = false) {}.padding(horizontal = 20.dp, vertical = 24.dp),
+        Modifier.fillMaxSize().background(Color.Black).clickable(enabled = false) {}.imePadding()
+            .padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -482,6 +493,7 @@ private fun AddressScreen(
     val a = SextantEngine.address(id) ?: return
     var confirmDelete by remember { mutableStateOf(false) }
     val aps = SextantEngine.lastScan.size
+    val title = "${a.name} · ${roomsLabel(a.points.size)}".uppercase()
     ScalingLazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(
@@ -490,7 +502,7 @@ private fun AddressScreen(
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Text(
-                    "${a.name} · ${roomsLabel(a.points.size)}".uppercase(),
+                    title,
                     fontSize = 12.sp,
                     color = Color(0xFFAAAAAA),
                     textAlign = TextAlign.Center,
@@ -621,10 +633,9 @@ private fun CaptureScreen(id: String, trackSteps: Boolean = true, onDone: (Captu
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(progress = scanN.coerceAtMost(target) / target.toFloat(),
             modifier = Modifier.fillMaxSize().padding(2.dp), indicatorColor = Amber, strokeWidth = 6.dp)
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(painterResource(R.drawable.sextant_stand), contentDescription = "Stand still",
-                tint = Color.Gray, modifier = Modifier.size(20.dp))
-            Text("${scanN.coerceAtMost(target)}/$target", fontSize = 44.sp, fontWeight = FontWeight.Medium,
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 30.dp)) {
+            Text("Be still · Scanning Wi-Fi", fontSize = 11.sp, color = Color(0xFFBDBDBD), textAlign = TextAlign.Center)
+            Text("${scanN.coerceAtMost(target)}/$target", fontSize = 36.sp, fontWeight = FontWeight.Medium,
                 modifier = Modifier.semantics { contentDescription = "$scanN of $target Wi-Fi scans" })
             val g = SextantEngine.gps
             val gpsOk = g != null && System.currentTimeMillis() - g.time < 20_000
@@ -705,12 +716,7 @@ private fun MapPlaceScreen(id: String, pointId: String, title: String, onSet: (D
     val start = (p?.lat?.let { lat -> p.lon?.let { lat to it } }) ?: SextantEngine.anchor(a) ?: (0.0 to 0.0)
     val camera = rememberCameraState(firstPosition = CameraPosition(target = Position(start.second, start.first), zoom = 19.0))
     val style = remember { ctx.assets.open("style.json").bufferedReader().use { it.readText() } }
-    val others = remember(SextantEngine.version) {
-        FeatureCollection(a?.points.orEmpty().filter { it.id != pointId && it.lat != null && it.lon != null }.map {
-            Feature(geometry = Point(Position(it.lon!!, it.lat!!)),
-                properties = JsonObject(mapOf("label" to JsonPrimitive("${it.name} ${floorLabel(it.floor)}"))))
-        })
-    }
+    val others = remember(id, pointId, SextantEngine.version) { pointFeaturesJson(a, pointId) }
     Box(Modifier.fillMaxSize()) {
         MaplibreMap(
             modifier = Modifier.fillMaxSize(),
@@ -719,7 +725,7 @@ private fun MapPlaceScreen(id: String, pointId: String, title: String, onSet: (D
             options = MapOptions(ornamentOptions = OrnamentOptions.AllDisabled, gestureOptions = GestureOptions.RotationLocked),
             zoomRange = 3f..22f,
         ) {
-            val src = rememberGeoJsonSource(data = GeoJsonData.Features(others))
+            val src = rememberGeoJsonSource(data = GeoJsonData.JsonString(others))
             SymbolLayer(
                 id = "sextant-points", source = src,
                 iconImage = image(painterResource(R.drawable.sextant_pin_map)),
@@ -749,6 +755,18 @@ private fun MapPlaceScreen(id: String, pointId: String, title: String, onSet: (D
             }
         }
     }
+}
+
+internal fun pointFeaturesJson(address: SextantAddress?, excludedPointId: String): String {
+    val features = FeatureCollection(address?.points.orEmpty()
+        .filter { it.id != excludedPointId && it.lat != null && it.lon != null }
+        .map {
+            Feature(geometry = Point(Position(it.lon!!, it.lat!!)),
+                properties = JsonObject(mapOf("label" to JsonPrimitive("${it.name} ${floorLabel(it.floor)}"))))
+        })
+    // GeoJsonData.Features infers property types from the first feature and crashes for an empty collection.
+    return GeoJson.jsonFormat.encodeToString(
+        FeatureCollection.serializer(Point.serializer(), JsonObject.serializer()), features)
 }
 
 @Composable
@@ -819,9 +837,10 @@ private fun PointDetailScreen(id: String, pointId: String, listen: (String, Stri
     SextantEngine.version // recompose when survey data changes
     val a = SextantEngine.address(id) ?: return
     val p = a.points.firstOrNull { it.id == pointId } ?: return
+    val title = roomLabel(a, p)
     var confirm by remember { mutableStateOf(false) }
     ScalingLazyColumn(Modifier.fillMaxSize()) {
-        item { Title(roomLabel(a, p), Color.White) }
+        item { Title(title, Color.White) }
         item { StatRow(roomStats(p)) }
         p.stepsFromPrev?.let { item { StatRow(listOf(R.drawable.sextant_steps to "$it")) } }
         item {
