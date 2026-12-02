@@ -54,7 +54,8 @@ features, leave it unchecked and record **N/A** with the reason in the results.
   once to turn it red, again to delete). TalkBack reads each button's name.
 - [ ] **No 0-scan rooms:** with recording **stopped**, tap Add New Room; recording
   starts automatically and the first scan arrives within a few seconds (never stuck at
-  `0/9`). Capture waits for 9 Wi-Fi scans (ring shows `n/9`, about 1 min)
+  `0/9`). Capture shows **Be still · Scanning Wi-Fi**, waits for 9 Wi-Fi scans
+  (ring shows `n/9`, about 1 min)
   with no time limit; once at least 1 scan arrives, ✓ saves early and ✕ cancels.
 - [ ] **Walk-away capture:** start Add New Room, set the watch on a desk and step away;
   the screen stays on, all 9 scans arrive, and the watch buzzes twice when done.
@@ -63,6 +64,8 @@ features, leave it unchecked and record **N/A** with the reason in the results.
   are converted to text after the update.
 - [ ] **Map placement / correct position:** set a point's position on the map with
   the crosshair **Set here**, and use the correct-position flow when GPS is wrong.
+  Verify the map opens both for the first room (no other positioned rooms) and
+  when other positioned rooms exist.
 - [ ] **Estimate Location:** walk between surveyed points; **Estimate Location** picks the nearest point
   and the right floor most of the time. Record misses with where you actually were.
 - [ ] **Local only:** no CoT/markers are sent to the TAK network from Sextant.
