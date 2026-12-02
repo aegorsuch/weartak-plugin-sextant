@@ -14,6 +14,7 @@ import com.weartak.plugin.sdk.model.HostSettingsParcel
 import com.weartak.plugin.sdk.model.CotReadyEventParcel
 import com.weartak.plugin.sdk.model.PluginErrorCodes
 import com.weartak.plugin.sdk.model.PluginErrorParcel
+import com.weartak.plugin.sdk.model.PluginInitParcel
 import com.weartak.plugin.sdk.model.MapLayerCommandParcel
 import com.weartak.plugin.sdk.model.MarkerParcel
 import com.weartak.plugin.sdk.model.PluginLifecycleState
@@ -22,10 +23,12 @@ import com.weartak.plugin.sdk.model.SensorEventParcel
 import com.weartak.plugin.sdk.model.SharedBufferParcel
 import com.weartak.plugin.sdk.model.SettingsApplyMode
 import com.weartak.plugin.sdk.model.ToastRequestParcel
+import com.weartak.plugin.sextant.HostTarget
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -89,6 +92,42 @@ class SextantPluginBinderTest {
         val description = info.description.orEmpty()
         assertFalse(description.contains("template", ignoreCase = true))
         assertTrue(description.contains("Wi-Fi"))
+    }
+
+    @Test
+    fun hostTargetObserver_tracksLateAttachmentAndHostReplacement_untilRemoved() {
+        val (_, b) = newBinderPair()
+        val hostPackages = mutableListOf<String?>()
+        val observer = SextantPluginSnapshotObserver { hostPackages += it.hostPackageName }
+        val initial = SextantPluginRuntime.addObserver(observer)
+
+        val notificationsBeforeRemoval = try {
+            assertNull(initial.hostPackageName)
+            b.initializePluginV2(
+                PluginInitParcel("com.weartak.wearos", 100, SextantPluginBinder.DECLARED_PLUGIN_ID),
+                null,
+                null,
+            )
+            assertEquals("com.weartak.wearos", HostTarget.hostPackageName)
+            assertEquals("com.weartak.wearos", hostPackages.last())
+
+            b.initializePluginV2(
+                PluginInitParcel("com.weartak.wearos.renamed", 101, SextantPluginBinder.DECLARED_PLUGIN_ID),
+                null,
+                null,
+            )
+            assertEquals("com.weartak.wearos.renamed", HostTarget.hostPackageName)
+            assertEquals("com.weartak.wearos.renamed", hostPackages.last())
+            hostPackages.size
+        } finally {
+            SextantPluginRuntime.removeObserver(observer)
+        }
+        b.initializePluginV2(
+            PluginInitParcel("com.weartak.wearos.next", 102, SextantPluginBinder.DECLARED_PLUGIN_ID),
+            null,
+            null,
+        )
+        assertEquals(notificationsBeforeRemoval, hostPackages.size)
     }
 
     @Test
