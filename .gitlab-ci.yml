@@ -16,6 +16,13 @@ variables:
   # Template ref the WearTAK plugin SDK is fetched from.
   WEARTAK_SDK_REF: "main"
 
+cache:
+  key: "weartak-plugin-gradle-protected"
+  paths:
+    - .gradle/wrapper/
+    - .gradle/caches/
+  policy: pull-push
+
 stages:
   - test
   - build
@@ -94,7 +101,7 @@ unit_tests:
     - scripts/fetch-sdk.sh "$WEARTAK_SDK_REF"
 
   script:
-    - ./gradlew --no-daemon clean :app:assembleRelease
+    - ./gradlew --no-daemon :app:assembleRelease
     # Verify the APK is signed with the WearTAK Android production certificate.
     - |
       set -eu
