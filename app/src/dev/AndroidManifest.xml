@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <permission
+        android:name="com.weartak.plugin.permission.BIND_PLUGIN"
+        tools:node="remove" />
+
+    <application>
+        <service
+            android:name="com.weartak.plugin.sextant.host.SextantPluginService"
+            android:permission="com.weartak.wearos.dev.permission.BIND_PLUGIN"
+            tools:replace="android:permission" />
+    </application>
+</manifest>

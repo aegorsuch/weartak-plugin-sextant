@@ -1,6 +1,9 @@
 package com.weartak.plugin.sextant.host
 
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.os.Bundle
+import com.weartak.plugin.sextant.BuildConfig
 import com.weartak.plugin.sdk.aidl.IWearTakHostCallback
 import com.weartak.plugin.sdk.aidl.IWearTakMapLayerControl
 import com.weartak.plugin.sdk.aidl.IWearTakPluginControl
@@ -35,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -88,10 +92,28 @@ class SextantPluginBinderTest {
     fun pluginInfo_describesSextantNotTemplate() {
         val (_, b) = newBinderPair()
         val info = b.getPluginInfo()
-        assertEquals("Sextant", info.displayName)
+        assertEquals(if (BuildConfig.BUILD_TYPE == "dev") "Sextant Dev" else "Sextant", info.displayName)
+        assertEquals(BuildConfig.APPLICATION_ID, info.packageName)
         val description = info.description.orEmpty()
         assertFalse(description.contains("template", ignoreCase = true))
         assertTrue(description.contains("Wi-Fi"))
+    }
+
+    @Test
+    fun pluginService_usesVariantBindingPermission() {
+        val context = RuntimeEnvironment.getApplication()
+        val packageManager = context.packageManager
+        val service = packageManager.getServiceInfo(ComponentName(context, SextantPluginService::class.java), 0)
+        val dev = BuildConfig.BUILD_TYPE == "dev"
+        assertTrue(service.exported)
+        assertEquals(
+            if (dev) "com.weartak.wearos.dev.permission.BIND_PLUGIN" else "com.weartak.plugin.permission.BIND_PLUGIN",
+            service.permission,
+        )
+        val declared = packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            .permissions.orEmpty().map { it.name }
+        assertEquals(!dev, declared.contains("com.weartak.plugin.permission.BIND_PLUGIN"))
+        assertFalse(declared.contains("com.weartak.wearos.dev.permission.BIND_PLUGIN"))
     }
 
     @Test

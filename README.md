@@ -68,6 +68,21 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Debug builds use the standard Android debug key so WearTAK debug builds can bind the plugin.
 
+### Dev variant
+
+`./gradlew assembleDev` produces an unsigned, separately installable `Sextant Dev` APK with
+package `com.weartak.plugin.sextant.dev`. Its plugin service requires the Dev host's
+signature-protected `com.weartak.wearos.dev.permission.BIND_PLUGIN` permission. Sign it with
+the same dedicated key as `com.weartak.wearos.dev` before installation; production and ordinary
+debug signing are unchanged. The Dev build inputs used for this revision are listed with hashes
+and license metadata in `app/src/dev/assets/third_party_notices/`. The matching WearTAK SDK
+source is [fc272bd6](https://github.com/aegorsuch/weartak-plugin-sdk/tree/fc272bd6d55483c5196f008dd6ccbe924ea0aa2f);
+the release AAR used has SHA-256
+`d0dc15f6f7ad7c70003c832c672483d798df76e1968b12911ae76914b4a38b4f`.
+The SDK owner's later [license declaration](https://github.com/aegorsuch/weartak-plugin-sdk/blob/5d872045d331a3c807a117dc4301dba78456af6f/README.md#license)
+grants GPL-3.0-or-later for their original code, not third-party components; that later revision
+contains source changes and is not the source revision used for this APK.
+
 ## Developer Notes
 
 ### Faster Wi-Fi scans (optional)

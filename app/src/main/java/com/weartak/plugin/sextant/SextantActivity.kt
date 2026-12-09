@@ -425,7 +425,11 @@ private fun WearTakHomeButton() {
         }
     }
     val host = remember(hostPackageName) {
-        (listOfNotNull(hostPackageName) + listOf("com.aitech.weartak_civ", "com.aitech.weartak_civ.dev"))
+        (listOfNotNull(hostPackageName) + if (BuildConfig.BUILD_TYPE == "dev") {
+            listOf("com.weartak.wearos.dev")
+        } else {
+            listOf("com.aitech.weartak_civ", "com.aitech.weartak_civ.dev")
+        })
             .firstOrNull { ctx.packageManager.getLaunchIntentForPackage(it) != null }
     } ?: return
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
