@@ -94,6 +94,7 @@ class SextantPluginBinderTest {
         val info = b.getPluginInfo()
         assertEquals(if (BuildConfig.BUILD_TYPE == "dev") "Sextant Dev" else "Sextant", info.displayName)
         assertEquals(BuildConfig.APPLICATION_ID, info.packageName)
+        assertEquals(BuildConfig.APPLICATION_ID, info.pluginId)
         val description = info.description.orEmpty()
         assertFalse(description.contains("template", ignoreCase = true))
         assertTrue(description.contains("Wi-Fi"))
