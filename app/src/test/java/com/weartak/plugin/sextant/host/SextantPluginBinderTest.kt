@@ -1,5 +1,6 @@
 package com.weartak.plugin.sextant.host
 
+import android.content.ComponentName
 import android.os.Bundle
 import com.weartak.plugin.sdk.aidl.IWearTakHostCallback
 import com.weartak.plugin.sdk.aidl.IWearTakMapLayerControl
@@ -23,7 +24,9 @@ import com.weartak.plugin.sdk.model.SensorEventParcel
 import com.weartak.plugin.sdk.model.SharedBufferParcel
 import com.weartak.plugin.sdk.model.SettingsApplyMode
 import com.weartak.plugin.sdk.model.ToastRequestParcel
+import com.weartak.plugin.sextant.BuildConfig
 import com.weartak.plugin.sextant.HostTarget
+import com.weartak.plugin.sextant.SextantActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -35,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.Robolectric
+import org.robolectric.RuntimeEnvironment
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -88,10 +92,21 @@ class SextantPluginBinderTest {
     fun pluginInfo_describesSextantNotTemplate() {
         val (_, b) = newBinderPair()
         val info = b.getPluginInfo()
-        assertEquals("Sextant", info.displayName)
+        assertEquals(if (BuildConfig.DEBUG) "Sextant Dev" else "Sextant", info.displayName)
         val description = info.description.orEmpty()
         assertFalse(description.contains("template", ignoreCase = true))
         assertTrue(description.contains("Wi-Fi"))
+    }
+
+    @Test
+    fun applicationAndLauncherLabels_matchBuildType() {
+        val context = RuntimeEnvironment.getApplication()
+        val packageManager = context.packageManager
+        val expectedApp = if (BuildConfig.DEBUG) "Sextant Dev" else "Sextant"
+        val expectedLauncher = if (BuildConfig.DEBUG) "WearTAK Plugin Sextant Dev" else "WearTAK Plugin Sextant"
+        assertEquals(expectedApp, packageManager.getApplicationLabel(context.applicationInfo).toString())
+        val activity = packageManager.getActivityInfo(ComponentName(context, SextantActivity::class.java), 0)
+        assertEquals(expectedLauncher, activity.loadLabel(packageManager).toString())
     }
 
     @Test
