@@ -102,10 +102,11 @@ class SextantPluginBinderTest {
     fun applicationAndLauncherLabels_matchBuildType() {
         val context = RuntimeEnvironment.getApplication()
         val packageManager = context.packageManager
-        val expected = if (BuildConfig.DEBUG) "WearTAK Plugin Sextant Dev" else "WearTAK Plugin Sextant"
-        assertEquals(expected, packageManager.getApplicationLabel(context.applicationInfo).toString())
+        val expectedApp = if (BuildConfig.DEBUG) "Sextant Dev" else "Sextant"
+        val expectedLauncher = if (BuildConfig.DEBUG) "WearTAK Plugin Sextant Dev" else "WearTAK Plugin Sextant"
+        assertEquals(expectedApp, packageManager.getApplicationLabel(context.applicationInfo).toString())
         val activity = packageManager.getActivityInfo(ComponentName(context, SextantActivity::class.java), 0)
-        assertEquals(expected, activity.loadLabel(packageManager).toString())
+        assertEquals(expectedLauncher, activity.loadLabel(packageManager).toString())
     }
 
     @Test
