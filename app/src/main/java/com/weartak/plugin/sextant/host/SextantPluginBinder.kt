@@ -35,7 +35,7 @@ class SextantPluginBinder(
     private val lifecycle: PluginLifecycleMachine,
 ) : IWearTakPlugin.Stub() {
 
-    private val pluginDisplayName = "Sextant"
+    private val pluginDisplayName = if (BuildConfig.DEBUG) "Sextant Dev" else "Sextant"
 
     private var hostCallback: IWearTakHostCallback? = null
     private var control: IWearTakPluginControl? = null
