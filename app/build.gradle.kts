@@ -43,6 +43,7 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            buildConfigField("String", "PLUGIN_DISPLAY_NAME", "\"Sextant Dev\"")
         }
         release {
             isMinifyEnabled = false

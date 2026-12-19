@@ -3,7 +3,6 @@ package com.weartak.plugin.sextant.host
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.os.Bundle
-import com.weartak.plugin.sextant.BuildConfig
 import com.weartak.plugin.sdk.aidl.IWearTakHostCallback
 import com.weartak.plugin.sdk.aidl.IWearTakMapLayerControl
 import com.weartak.plugin.sdk.aidl.IWearTakPluginControl
@@ -26,7 +25,9 @@ import com.weartak.plugin.sdk.model.SensorEventParcel
 import com.weartak.plugin.sdk.model.SharedBufferParcel
 import com.weartak.plugin.sdk.model.SettingsApplyMode
 import com.weartak.plugin.sdk.model.ToastRequestParcel
+import com.weartak.plugin.sextant.BuildConfig
 import com.weartak.plugin.sextant.HostTarget
+import com.weartak.plugin.sextant.SextantActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -92,7 +93,7 @@ class SextantPluginBinderTest {
     fun pluginInfo_describesSextantNotTemplate() {
         val (_, b) = newBinderPair()
         val info = b.getPluginInfo()
-        assertEquals(if (BuildConfig.BUILD_TYPE == "dev") "Sextant Dev" else "Sextant", info.displayName)
+        assertEquals(if (BuildConfig.BUILD_TYPE == "release") "Sextant" else "Sextant Dev", info.displayName)
         assertEquals(BuildConfig.APPLICATION_ID, info.packageName)
         assertEquals(BuildConfig.APPLICATION_ID, info.pluginId)
         val description = info.description.orEmpty()
@@ -115,6 +116,17 @@ class SextantPluginBinderTest {
             .permissions.orEmpty().map { it.name }
         assertEquals(!dev, declared.contains("com.weartak.plugin.permission.BIND_PLUGIN"))
         assertFalse(declared.contains("com.weartak.wearos.dev.permission.BIND_PLUGIN"))
+    }
+
+    @Test
+    fun applicationAndLauncherLabels_matchBuildType() {
+        val context = RuntimeEnvironment.getApplication()
+        val packageManager = context.packageManager
+        val expectedApp = if (BuildConfig.BUILD_TYPE == "release") "Sextant" else "Sextant Dev"
+        val expectedLauncher = if (BuildConfig.BUILD_TYPE == "release") "WearTAK Plugin Sextant" else "WearTAK Plugin Sextant Dev"
+        assertEquals(expectedApp, packageManager.getApplicationLabel(context.applicationInfo).toString())
+        val activity = packageManager.getActivityInfo(ComponentName(context, SextantActivity::class.java), 0)
+        assertEquals(expectedLauncher, activity.loadLabel(packageManager).toString())
     }
 
     @Test
