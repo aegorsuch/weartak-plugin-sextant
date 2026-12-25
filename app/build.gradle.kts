@@ -86,6 +86,13 @@ android {
     }
 }
 
+androidComponents {
+    onVariants(selector().withBuildType("dev")) { variant ->
+        // Increment before each Dev publication; ci/publish_dev_release.py checks prior APKs.
+        variant.outputs.forEach { it.versionCode.set(591) }
+    }
+}
+
 apply(from = rootProject.file("gradle/weartak-sideload-debug.gradle"))
 apply(from = rootProject.file("gradle/weartak-sideload-production.gradle"))
 
